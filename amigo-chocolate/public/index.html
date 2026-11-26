@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Chocolate Secreto - CFC</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #2b140c 0%, #4e2616 100%);
+      color: #fff;
+      padding: 20px;
+    }
+    .card {
+      background: #fff8f3;
+      color: #2b140c;
+      max-width: 440px;
+      width: 100%;
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: #f3e1d5;
+      color: #6b341e;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    h1 { font-size: 24px; margin-bottom: 8px; }
+    p.subtitle { color: #6e5549; font-size: 15px; margin-bottom: 24px; }
+    button {
+      background: #6b341e;
+      color: #fff;
+      border: none;
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { background: #522615; }
+    button:active { transform: scale(0.98); }
+    .result {
+      display: none;
+      margin-top: 24px;
+      text-align: left;
+      background: #fff;
+      border: 2px solid #eed8c9;
+      border-radius: 14px;
+      padding: 20px;
+      animation: fadeIn 0.4s ease;
+    }
+    .result-label { font-size: 12px; color: #8c6d5e; text-transform: uppercase; font-weight: 700; }
+    .receiver-name { font-size: 26px; font-weight: 800; color: #522615; margin: 4px 0 16px; }
+    .info-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid #f0e3da; }
+    .info-box p { font-size: 14px; color: #3d2419; margin-top: 4px; line-height: 1.4; }
+    .alert {
+      background: #fff1f0;
+      border: 1px solid #ffa39e;
+      color: #cf1322;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .error { color: #cf1322; font-weight: 600; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="card" id="app">
+    <span class="badge">🍫 Amigo Chocolate • CFC</span>
+    <h1 id="welcome">Carregando...</h1>
+    <p class="subtitle" id="subtitle">Verificando seu convite secreto</p>
+
+    <button id="revealBtn" style="display:none;">Revelar meu Amigo Chocolate</button>
+
+    <div class="result" id="resultBox">
+      <div class="result-label">Você tirou:</div>
+      <div class="receiver-name" id="receiverName"></div>
+
+      <div class="info-box">
+        <div class="result-label">🍫 Chocolates Favoritos</div>
+        <p id="chocolatesList"></p>
+      </div>
+
+      <div class="info-box" id="restrictionContainer">
+        <div class="result-label">⚠️ Restrições Alimentares</div>
+        <p id="restrictionsText"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      const welcome = document.getElementById('welcome');
+      const subtitle = document.getElementById('subtitle');
+      const revealBtn = document.getElementById('revealBtn');
+
+      if (!id) {
+        welcome.textContent = "Acesso Restrito";
+        subtitle.innerHTML = '<span class="error">Use o link individual enviado para você.</span>';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/sorteio?id=${encodeURIComponent(id)}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        welcome.textContent = `Olá, ${data.giver}!`;
+        subtitle.textContent = "Clique no botão abaixo para descobrir quem você tirou.";
+        revealBtn.style.display = "block";
+
+        revealBtn.addEventListener('click', () => {
+          document.getElementById('receiverName').textContent = data.receiver;
+          document.getElementById('chocolatesList').textContent = data.chocolates;
+          
+          const restText = document.getElementById('restrictionsText');
+          restText.textContent = data.restricoes;
+          if (data.restricoes.toLowerCase() !== 'nenhuma') {
+            restText.classList.add('alert');
+          }
+
+          document.getElementById('resultBox').style.display = 'block';
+          revealBtn.style.display = 'none';
+          subtitle.textContent = "Guarde bem esse segredo!";
+        });
+      } catch {
+        welcome.textContent = "Link Inválido";
+        subtitle.innerHTML = '<span class="error">Não encontramos nenhum participante com este código.</span>';
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
